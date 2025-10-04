@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Fighter Arena</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #ff6b6b, #4ecdc4, #45b7d1);
+            font-family: 'Arial Black', Arial, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        /* Menu Screen Styles */
+        .menu-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .menu-screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 80%, rgba(255,255,255,0.1) 0%, transparent 50%);
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .game-title {
+            font-size: 72px;
+            font-weight: bold;
+            background: linear-gradient(45deg, #ff6b6b, #ffa502, #2ed573, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255,255,255,0.5);
+            margin-bottom: 20px;
+            animation: glow 2s ease-in-out infinite alternate;
+            z-index: 10;
+            position: relative;
+        }
+        
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 10px rgba(255,107,107,0.5)); }
+            to { filter: drop-shadow(0 0 20px rgba(255,107,107,0.8)); }
+        }
+        
+        .powered-by {
+            background: linear-gradient(45deg, #ff69b4, #ff1493);
+            padding: 15px 30px;
+            border-radius: 25px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            box-shadow: 0 8px 25px rgba(255,20,147,0.3);
+            animation: pulse 2s infinite;
+            z-index: 10;
+            position: relative;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .play-button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 20px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            position: relative;
+            z-index: 10;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .play-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+            background: linear-gradient(45deg, #764ba2, #667eea);
+        }
+        
+        .play-button:active {
+            transform: translateY(-2px);
+        }
+        
+        /* Game Screen Styles */
+        .game-screen {
+            display: none;
+        }
+        
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 50%, #8B4513 100%);
+            border: 4px solid #2c3e50;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+        
+        .hud {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 50px;
+            z-index: 10;
+        }
+        
+        .player-info {
+            background: rgba(0,0,0,0.7);
+            padding: 15px;
+            border-radius: 15px;
+            color: white;
+            min-width: 200px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .player-name {
+            font-size: 18px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .health-bar {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid #fff;
+        }
+        
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4757, #ffa502, #2ed573);
+            transition: width 0.3s ease;
+            border-radius: 8px;
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            color: white;
+            display: none;
+            z-index: 20;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .round-timer {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+        }
+        
+        .sound-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Menu Screen -->
+    <div class="menu-screen" id="menuScreen">
+        <h1 class="game-title">ULTIMATE FIGHTER ARENA</h1>
+        <div class="powered-by">Powered by Succint</div>
+        <button class="play-button" onclick="startGame()">Enter & Play Game</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div class="game-screen" id="gameScreen">
+        <button class="sound-toggle" onclick="toggleSound()" id="soundToggle">🔊 Sound ON</button>
+        
+        <div class="hud">
+            <div class="player-info">
+                <div class="player-name">🥷 Shadow Warrior</div>
+                <div class="health-bar">
+                    <div class="health-fill" id="player1Health" style="width: 100%"></div>
+                </div>
+            </div>
+            <div class="player-info">
+                <div class="player-name">🔥 Fire Fighter</div>
+                <div class="health-bar">
+                    <div class="health-fill" id="player2Health" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="round-timer" id="timer">FIGHT!</div>
+        
+        <canvas id="gameCanvas" width="900" height="500"></canvas>
+        
+        <div class="controls">
+            <strong>Player 1:</strong> A/D (Move), W (Jump), S (Block), F (Punch), G (Kick), H (Special) <br>
+            <strong>Player 2:</strong> ←/→ (Move), ↑ (Jump), ↓ (Block), J (Punch), K (Kick), L (Special)
+        </div>
+        
+        <div class="game-over" id="gameOver">
+            <h2 id="winner">Game Over!</h2>
+            <p id="winMessage">Someone won!</p>
+            <button class="restart-btn" onclick="restartGame()">Fight Again</button>
+            <button class="restart-btn" onclick="backToMenu()">Back to Menu</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let gameState = 'menu';
+        let roundTime = 60;
+        let gameTimer;
+        let soundEnabled = true;
+        
+        // Sound System
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Sound generation functions
+        function playSound(type) {
+            if (!soundEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'punch':
+                    oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(50, audioContext.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    oscillator.type = 'square';
+                    break;
+                case 'kick':
+                    oscillator.frequency.setValueAtTime(150, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(30, audioContext.currentTime + 0.15);
+                    gainNode.gain.setValueAtTime(0.4, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+                    oscillator.type = 'sawtooth';
+                    break;
+                case 'special':
+                    oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.3);
+                    gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    oscillator.type = 'triangle';
+                    break;
+                case 'block':
+                    oscillator.frequency.setValueAtTime(300, audioContext.currentTime);
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.05);
+                    oscillator.type = 'square';
+                    break;
+                case 'jump':
+                    oscillator.frequency.setValueAtTime(100, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.2);
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                    oscillator.type = 'sine';
+                    break;
+                case 'hit':
+                    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(200, audioContext.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.6, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    oscillator.type = 'sawtooth';
+                    break;
+            }
+            
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+        
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggle').textContent = soundEnabled ? '🔊 Sound ON' : '🔇 Sound OFF';
+        }
+        
+        function startGame() {
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            gameState = 'playing';
+            restartGame();
+        }
+        
+        function backToMenu() {
+            document.getElementById('menuScreen').style.display = 'flex';
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('gameOver').style.display = 'none';
+            gameState = 'menu';
+        }
+        
+        // Player class
+        class Fighter {
+            constructor(x, y, color, controls) {
+                this.x = x;
+                this.y = y;
+                this.width = 60;
+                this.height = 80;
+                this.velocityX = 0;
+                this.velocityY = 0;
+                this.color = color;
+                this.health = 100;
+                this.maxHealth = 100;
+                this.isJumping = false;
+                this.isBlocking = false;
+                this.isAttacking = false;
+                this.attackCooldown = 0;
+                this.specialCooldown = 0;
+                this.facing = 1;
+                this.controls = controls;
+                this.hitbox = {x: 0, y: 0, width: 0, height: 0};
+                this.attackType = '';
+                this.combo = 0;
+                this.stunned = 0;
+                this.lastJump = false;
+                this.lastBlock = false;
+            }
+            
+            update() {
+                this.handleInput();
+                
+                // Physics
+                this.velocityY += 0.8;
+                this.x += this.velocityX;
+                this.y += this.velocityY;
+                
+                // Ground collision
+                if (this.y >= canvas.height - 120 - this.height) {
+                    this.y = canvas.height - 120 - this.height;
+                    this.velocityY = 0;
+                    this.isJumping = false;
+                }
+                
+                // Screen boundaries
+                if (this.x < 0) this.x = 0;
+                if (this.x > canvas.width - this.width) this.x = canvas.width - this.width;
+                
+                // Friction
+                this.velocityX *= 0.85;
+                
+                // Update cooldowns
+                if (this.attackCooldown > 0) this.attackCooldown--;
+                if (this.specialCooldown > 0) this.specialCooldown--;
+                if (this.stunned > 0) this.stunned--;
+                
+                // Reset attack state
+                if (this.attackCooldown <= 0) {
+                    this.isAttacking = false;
+                    this.attackType = '';
+                }
+            }
+            
+            handleInput() {
+                if (this.stunned > 0) return;
+                
+                const keys = getKeys();
+                this.isBlocking = false;
+                
+                // Movement
+                if (keys[this.controls.left]) {
+                    this.velocityX = -4;
+                    this.facing = -1;
+                }
+                if (keys[this.controls.right]) {
+                    this.velocityX = 4;
+                    this.facing = 1;
+                }
+                
+                // Jump (with sound)
+                if (keys[this.controls.jump] && !this.isJumping && !this.lastJump) {
+                    this.velocityY = -15;
+                    this.isJumping = true;
+                    playSound('jump');
+                }
+                this.lastJump = keys[this.controls.jump];
+                
+                // Block (with sound)
+                if (keys[this.controls.block]) {
+                    this.isBlocking = true;
+                    if (!this.lastBlock) {
+                        playSound('block');
+                    }
+                }
+                this.lastBlock = keys[this.controls.block];
+                
+                // Attacks
+                if (keys[this.controls.punch] && this.attackCooldown <= 0) {
+                    this.attack('punch');
+                    playSound('punch');
+                }
+                if (keys[this.controls.kick] && this.attackCooldown <= 0) {
+                    this.attack('kick');
+                    playSound('kick');
+                }
+                if (keys[this.controls.special] && this.specialCooldown <= 0) {
+                    this.attack('special');
+                    playSound('special');
+                }
+            }
+            
+            attack(type) {
+                this.isAttacking = true;
+                this.attackType = type;
+                this.attackCooldown = type === 'special' ? 30 : 15;
+                
+                if (type === 'special') {
+                    this.specialCooldown = 120;
+                }
+                
+                const range = type === 'kick' ? 80 : type === 'special' ? 120 : 60;
+                this.hitbox = {
+                    x: this.x + (this.facing > 0 ? this.width : -range),
+                    y: this.y + 20,
+                    width: range,
+                    height: 40
+                };
+            }
+            
+            takeDamage(damage, attackType) {
+                playSound('hit');
+                
+                if (this.isBlocking && attackType !== 'special') {
+                    damage *= 0.3;
+                    this.stunned = 5;
+                } else {
+                    this.stunned = attackType === 'special' ? 20 : 10;
+                    this.combo++;
+                }
+                
+                this.health -= damage;
+                this.health = Math.max(0, this.health);
+                
+                const knockback = attackType === 'special' ? 15 : 8;
+                this.velocityX += this.facing * -knockback;
+            }
+            
+            draw() {
+                ctx.save();
+                
+                // Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(this.x + 10, canvas.height - 120, this.width - 20, 10);
+                
+                // Stunned effect
+                if (this.stunned > 0) {
+                    ctx.globalAlpha = 0.7;
+                    ctx.fillStyle = this.stunned % 4 < 2 ? '#ff6b6b' : this.color;
+                } else {
+                    ctx.fillStyle = this.color;
+                }
+                
+                // Body
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Blocking effect
+                if (this.isBlocking) {
+                    ctx.strokeStyle = '#4ecdc4';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(this.x - 5, this.y - 5, this.width + 10, this.height + 10);
+                }
+                
+                // Attack effects
+                if (this.isAttacking) {
+                    ctx.fillStyle = this.attackType === 'special' ? '#ff6b6b' : 
+                                   this.attackType === 'kick' ? '#ffa502' : '#2ed573';
+                    ctx.globalAlpha = 0.6;
+                    ctx.fillRect(this.hitbox.x, this.hitbox.y, this.hitbox.width, this.hitbox.height);
+                }
+                
+                // Eyes
+                ctx.fillStyle = 'white';
+                ctx.fillRect(this.x + 15, this.y + 15, 8, 8);
+                ctx.fillRect(this.x + 35, this.y + 15, 8, 8);
+                
+                ctx.fillStyle = 'black';
+                ctx.fillRect(this.x + 17 + this.facing * 2, this.y + 17, 4, 4);
+                ctx.fillRect(this.x + 37 + this.facing * 2, this.y + 17, 4, 4);
+                
+                ctx.restore();
+            }
+        }
+        
+        // Game objects
+        let player1 = new Fighter(150, 300, '#3498db', {
+            left: 'KeyA',
+            right: 'KeyD',
+            jump: 'KeyW',
+            block: 'KeyS',
+            punch: 'KeyF',
+            kick: 'KeyG',
+            special: 'KeyH'
+        });
+        
+        let player2 = new Fighter(650, 300, '#e74c3c', {
+            left: 'ArrowLeft',
+            right: 'ArrowRight',
+            jump: 'ArrowUp',
+            block: 'ArrowDown',
+            punch: 'KeyJ',
+            kick: 'KeyK',
+            special: 'KeyL'
+        });
+        
+        // Input handling
+        let keys = {};
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+        
+        function getKeys() {
+            return keys;
+        }
+        
+        // Collision detection
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+        
+        // Game loop
+        function gameLoop() {
+            if (gameState !== 'playing') return;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background elements
+            drawBackground();
+            
+            // Update players
+            player1.update();
+            player2.update();
+            
+            // Check for hits
+            if (player1.isAttacking && checkCollision(player1.hitbox, player2)) {
+                const damage = player1.attackType === 'special' ? 25 : 
+                              player1.attackType === 'kick' ? 15 : 10;
+                player2.takeDamage(damage, player1.attackType);
+                player1.isAttacking = false;
+            }
+            
+            if (player2.isAttacking && checkCollision(player2.hitbox, player1)) {
+                const damage = player2.attackType === 'special' ? 25 : 
+                              player2.attackType === 'kick' ? 15 : 10;
+                player1.takeDamage(damage, player2.attackType);
+                player2.isAttacking = false;
+            }
+            
+            // Update health bars
+            updateHealthBars();
+            
+            // Draw players
+            player1.draw();
+            player2.draw();
+            
+            // Check win condition
+            if (player1.health <= 0 || player2.health <= 0) {
+                endGame();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function drawBackground() {
+            // Ground
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, canvas.height - 120, canvas.width, 120);
+            
+            // Grass texture
+            ctx.fillStyle = '#228B22';
+            for (let i = 0; i < canvas.width; i += 20) {
+                ctx.fillRect(i, canvas.height - 120, 15, 5);
+            }
+            
+            // Clouds
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.beginPath();
+            ctx.arc(150, 80, 30, 0, Math.PI * 2);
+            ctx.arc(180, 80, 40, 0, Math.PI * 2);
+            ctx.arc(210, 80, 30, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(650, 60, 25, 0, Math.PI * 2);
+            ctx.arc(680, 60, 35, 0, Math.PI * 2);
+            ctx.arc(710, 60, 25, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function updateHealthBars() {
+            const p1Health = document.getElementById('player1Health');
+            const p2Health = document.getElementById('player2Health');
+            
+            p1Health.style.width = (player1.health / player1.maxHealth) * 100 + '%';
+            p2Health.style.width = (player2.health / player2.maxHealth) * 100 + '%';
+        }
+        
+        function endGame() {
+            gameState = 'gameOver';
+            const gameOverDiv = document.getElementById('gameOver');
+            const winner = document.getElementById('winner');
+            const winMessage = document.getElementById('winMessage');
+            
+            if (player1.health <= 0) {
+                winner.textContent = '🔥 Fire Fighter Wins!';
+                winMessage.textContent = 'Shadow Warrior has been defeated!';
+            } else {
+                winner.textContent = '🥷 Shadow Warrior Wins!';
+                winMessage.textContent = 'Fire Fighter has been defeated!';
+            }
+            
+            gameOverDiv.style.display = 'block';
+        }
+        
+        function restartGame() {
+            gameState = 'playing';
+            player1.health = 100;
+            player2.health = 100;
+            player1.x = 150;
+            player1.y = 300;
+            player2.x = 650;
+            player2.y = 300;
+            player1.velocityX = 0;
+            player1.velocityY = 0;
+            player2.velocityX = 0;
+            player2.velocityY = 0;
+            player1.combo = 0;
+            player2.combo = 0;
+            player1.stunned = 0;
+            player2.stunned = 0;
+            
+            document.getElementById('gameOver').style.display = 'none';
+            updateHealthBars();
+            gameLoop();
+        }
+        
+        // Initialize audio context on first user interaction
+        document.addEventListener('click', () => {
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        });
+    </script>
+</body>
+</html>
